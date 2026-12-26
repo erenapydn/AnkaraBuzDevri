@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ankara Buz Devri - Sipariş Sistemi</title>
+    <style>
+        :root {
+            --primary: #0284c7;
+            --primary-dark: #0369a1;
+            --ice-bg: #f0f9ff;
+            --card-bg: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --success-bg: #dcfce7;
+            --warning-bg: #fef9c3;
+            --warning-text: #854d0e;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--ice-bg); color: var(--text); min-height: 100vh; padding: 20px; }
+        .hidden { display: none !important; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        .auth-box { max-width: 440px; margin: 40px auto; background: var(--card-bg); border-radius: 14px; box-shadow: 0 10px 25px rgba(2,132,199,0.08); overflow: hidden; border: 1px solid var(--border); }
+        .brand-header { background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; padding: 24px; text-align: center; }
+        .brand-header h1 { font-size: 1.5rem; letter-spacing: -0.5px; }
+        .brand-header p { font-size: 0.9rem; opacity: 0.9; margin-top: 4px; }
+        .tabs { display: flex; border-bottom: 1px solid var(--border); }
+        .tab-btn { flex: 1; padding: 14px; border: none; background: #f8fafc; cursor: pointer; font-weight: 600; color: var(--muted); transition: 0.2s; }
+        .tab-btn.active { background: #fff; color: var(--primary); border-bottom: 2px solid var(--primary); }
+        .form-body { padding: 24px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; color: #334155; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); }
+        .btn { background: var(--primary); color: #fff; border: none; padding: 12px 18px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; width: 100%; transition: 0.2s; }
+        .btn:hover { background: var(--primary-dark); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .alert { padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; line-height: 1.4; }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .alert-ok { background: var(--success-bg); color: #166534; border: 1px solid #bbf7d0; }
+        .alert-warn { background: var(--warning-bg); color: var(--warning-text); border: 1px solid #fde047; }
+
+        .topbar { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 16px 24px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+        .topbar-title h2 { font-size: 1.25rem; color: var(--primary-dark); }
+        .topbar-title span { font-size: 0.88rem; color: var(--muted); }
+        .logout-btn { border: none; background: #f1f5f9; color: #334155; padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+        .logout-btn:hover { background: #e2e8f0; }
+
+        .card { background: #fff; border-radius: 12px; border: 1px solid var(--border); padding: 20px; margin-bottom: 20px; }
+        .card h3 { font-size: 1.1rem; margin-bottom: 16px; color: #1e293b; }
+        .grid-form { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+        @media (max-width: 700px) { .grid-form { grid-template-columns: 1fr; } }
+
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+        @media (max-width: 600px) { .stats { grid-template-columns: 1fr; } }
+        .stat-box { background: #fff; padding: 16px; border-radius: 12px; border: 1px solid var(--border); }
+        .stat-box span { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+        .stat-box strong { display: block; font-size: 1.6rem; margin-top: 4px; color: var(--text); }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+        .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-btn { padding: 7px 14px; border-radius: 20px; border: 1px solid var(--border); background: #f8fafc; cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+        .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .live-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.83rem; color: var(--success); font-weight: 600; }
+        .pulse { width: 9px; height: 9px; background: var(--success); border-radius: 50%; display: inline-block; animation: blink 1.6s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+        th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; font-size: 0.83rem; text-transform: uppercase; }
+        tr.completed-row { background: #f8fafc; color: #64748b; }
+        tr.completed-row .order-main { text-decoration: line-through; }
+        .badge { display: inline-block; padding: 4px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+        .badge-wait { background: var(--warning-bg); color: var(--warning-text); }
+        .badge-done { background: var(--success-bg); color: var(--success); }
+        .check-cell { width: 52px; text-align: center; }
+        .order-check { width: 22px; height: 22px; cursor: pointer; accent-color: var(--success); }
+    </style>
+</head>
+<body>
+
+    <!-- 1. GİRİŞ VE BAYİ KAYIT EKRANI -->
+    <div id="ekran-giris" class="auth-box">
+        <div class="brand-header">
+            <h1>❄️ Ankara Buz Devri</h1>
+            <p>Bayi Sipariş ve Yönetim Sistemi</p>
+        </div>
+
+        <div class="tabs">
+            <button type="button" class="tab-btn active" id="tab-giris" onclick="sekmeDegistir('giris')">Giriş Yap</button>
+            <button type="button" class="tab-btn" id="tab-kayit" onclick="sekmeDegistir('kayit')">Bayi Hesabı Oluştur</button>
+        </div>
+
+        <div class="form-body">
+            <div id="kurulum-uyarisi" class="alert alert-warn hidden">
+                <strong>Firebase Bağlantısı Bekleniyor:</strong> Lütfen <code>index.html</code> içindeki <code>firebaseConfig</code> alanına kendi Firebase proje kodunuzu yapıştırın.
+            </div>
+            <div id="auth-hata" class="alert alert-error hidden"></div>
+
+            <!-- Giriş Formu -->
+            <form id="form-giris" onsubmit="girisYap(event)">
+                <div class="form-group">
+                    <label>Telefon Numarası (veya Kullanıcı Adı)</label>
+                    <input type="text" id="giris-kullanici" placeholder="05XX XXX XX XX" required>
+                </div>
+                <div class="form-group">
+                    <label>Şifre</label>
+                    <input type="password" id="giris-sifre" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn" id="btn-giris">Giriş Yap</button>
+            </form>
+
+            <!-- Bayi Kayıt Formu -->
+            <form id="form-kayit" class="hidden" onsubmit="kayitOl(event)">
+                <div class="form-group">
+                    <label>Bayi Adı</label>
+                    <input type="text" id="kayit-bayi" placeholder="Örn: Çankaya Tekel & Market" required>
+                </div>
+                <div class="form-group">
+                    <label>İsim Soyisim</label>
+                    <input type="text" id="kayit-ad" placeholder="Örn: Ahmet Yılmaz" required>
+                </div>
+                <div class="form-group">
+                    <label>Telefon Numarası</label>
+                    <input type="tel" id="kayit-tel" placeholder="05XX XXX XX XX" required>
+                </div>
+                <div class="form-group">
+                    <label>Giriş Şifresi Belirleyin</label>
+                    <input type="password" id="kayit-sifre" placeholder="En az 6 karakter" required>
+                </div>
+                <button type="submit" class="btn" id="btn-kayit">Hesap Oluştur ve Giriş Yap</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. BAYİ SİPARİŞ EKRANI -->
+    <div id="ekran-bayi" class="container hidden">
+        <div class="topbar">
+            <div class="topbar-title">
+                <h2>❄️ Ankara Buz Devri</h2>
+                <span id="bayi-karsilama"></span>
+            </div>
+            <button type="button" class="logout-btn" onclick="cikisYap()">Çıkış Yap</button>
+        </div>
+
+        <div class="card">
+            <h3>Yeni Buz Siparişi Ver</h3>
+            <div id="bayi-basari" class="alert alert-ok hidden">Siparişiniz anında merkeze iletildi! Durumunu aşağıdaki listeden takip edebilirsiniz.</div>
+            <div id="bayi-hata" class="alert alert-error hidden"></div>
+
+            <form onsubmit="siparisVer(event)">
+                <div class="grid-form">
+                    <div class="form-group">
+                        <label>Ürün Seçimi</label>
+                        <select id="siparis-urun" required>
+                            <option value="Küp Buz">Küp Buz</option>
+                            <option value="Kırık (Kokteyl) Buz">Kırık (Kokteyl) Buz</option>
+                            <option value="Bardak Buz">Bardak Buz</option>
+                            <option value="Kalıp Buz">Kalıp Buz</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Miktar</label>
+                        <input type="number" id="siparis-miktar" min="1" value="10" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Birim</label>
+                        <select id="siparis-birim">
+                            <option value="Poşet">Poşet</option>
+                            <option value="Kg">Kg</option>
+                            <option value="Koli">Koli</option>
+                            <option value="Adet">Adet</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Sipariş / Teslimat Notu (İsteğe Bağlı)</label>
+                    <textarea id="siparis-not" rows="2" placeholder="Örn: Akşam 17:00'den önce teslim edilirse seviniriz."></textarea>
+                </div>
+                <button type="submit" class="btn" id="btn-siparis" style="max-width: 240px;">Siparişi Gönder</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Geçmiş Siparişlerim</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Tarih</th>
+                            <th>Ürün & Miktar</th>
+                            <th>Not</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bayi-siparis-tablosu">
+                        <tr><td colspan="5" style="text-align:center; color:#64748b;">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. PATRON CANLI TAKİP VE DATA PANELİ -->
+    <div id="ekran-patron" class="container hidden">
+        <div class="topbar">
+            <div class="topbar-title">
+                <h2>❄️ Ankara Buz Devri — Patron Paneli</h2>
+                <span>Yönetici: <strong>utkuc</strong> • Tüm sipariş kayıtları veritabanında kalıcı olarak saklanır</span>
+            </div>
+            <button type="button" class="logout-btn" onclick="cikisYap()">Çıkış Yap</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <span>Bekleyen Siparişler</span>
+                <strong id="stat-bekleyen">0</strong>
+            </div>
+            <div class="stat-box">
+                <span>Tamamlananlar</span>
+                <strong id="stat-tamamlanan">0</strong>
+            </div>
+            <div class="stat-box">
+                <span>Toplam Kayıt (Data)</span>
+                <strong id="stat-toplam">0</strong>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="toolbar">
+                <div class="filters">
+                    <button type="button" class="filter-btn active" onclick="filtreAyarla('tumu', this)">Tümü</button>
+                    <button type="button" class="filter-btn" onclick="filtreAyarla('bekleyen', this)">Bekleyenler</button>
+                    <button type="button" class="filter-btn" onclick="filtreAyarla('tamamlanan', this)">Tamamlananlar</button>
+                </div>
+                <div class="live-badge">
+                    <span class="pulse"></span>
+                    <span id="son-guncelleme">Canlı bağlantı kuruluyor...</span>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="check-cell">Tik</th>
+                            <th>No</th>
+                            <th>Tarih</th>
+                            <th>Bayi Adı</th>
+                            <th>Yetkili & Telefon</th>
+                            <th>Sipariş Detayı</th>
+                            <th>Not</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patron-siparis-tablosu">
+                        <tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b;">Siparişler yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+        import {
+            getAuth,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            updateProfile,
+            signOut,
+            onAuthStateChanged
+        } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            getDoc,
+            updateDoc,
+            query,
+            where,
+            onSnapshot,
+            runTransaction
+        } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+        // ================= FIREBASE BAĞLANTI BİLGİLERİ =================
+        // Firebase Console -> Project Overview -> Web uygulamasından aldığınız
+        // const firebaseConfig = {
+  apiKey: "AIzaSyB8hNQ_jArr0_LuiYzGgWYUXXN-ChgE_KE",
+  authDomain: "ankara-buz-devri.firebaseapp.com",
+  projectId: "ankara-buz-devri",
+  storageBucket: "ankara-buz-devri.firebasestorage.app",
+  messagingSenderId: "475067062482",
+  appId: "1:475067062482:web:3c3c89dbd36188b2caf50b"
+};
+        // ===============================================================
+
+        const PATRON_EMAIL = 'utkuc@ankarabuzdevri.com';
+        const yapilandirmaTamam = Boolean(
+            firebaseConfig &&
+            firebaseConfig.apiKey &&
+            !firebaseConfig.apiKey.includes('BURAYA_')
+        );
+
+        let app = null;
+        let auth = null;
+        let db = null;
+
+        if (yapilandirmaTamam) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } else {
+            document.getElementById('kurulum-uyarisi').classList.remove('hidden');
+        }
+
+        let aktifKullanici = null;
+        let aktifProfil = null;
+        let aktifAbonelik = null;
+        let tumSiparisler = [];
+        let aktifFiltre = 'tumu';
+        let kayitIslemiSuruyor = false;
+
+        function htmlTemizle(metin) {
+            if (metin === null || metin === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = String(metin);
+            return div.innerHTML;
+        }
+
+        function simdiTarihSaat() {
+            return new Date().toLocaleString('tr-TR', {
+                timeZone: 'Europe/Istanbul',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function hataGoster(elemanId, mesaj) {
+            const el = document.getElementById(elemanId);
+            if (!mesaj) {
+                el.classList.add('hidden');
+                el.textContent = '';
+                return;
+            }
+            el.textContent = mesaj;
+            el.classList.remove('hidden');
+        }
+
+        function firebaseHataCevir(err) {
+            const kod = (err && err.code) ? err.code : '';
+            if (kod === 'auth/email-already-in-use') return 'Bu telefon numarası ile kayıtlı bir bayi zaten var.';
+            if (kod === 'auth/invalid-credential' || kod === 'auth/wrong-password' || kod === 'auth/user-not-found') {
+                return 'Telefon/kullanıcı adı veya şifre hatalı.';
+            }
+            if (kod === 'auth/weak-password') return 'Şifreniz en az 6 karakter olmalıdır.';
+            if (kod === 'auth/too-many-requests') return 'Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.';
+            if (kod === 'permission-denied') return 'Veritabanı izin hatası: Firestore Rules (Kurallar) sekmesini yayınladığınızdan emin olun.';
+            return (err && err.message) ? err.message : 'İşlem sırasında bir hata oluştu.';
+        }
+
+        function sekmeDegistir(sekme) {
+            hataGoster('auth-hata', '');
+            document.getElementById('form-giris').classList.toggle('hidden', sekme !== 'giris');
+            document.getElementById('form-kayit').classList.toggle('hidden', sekme !== 'kayit');
+            document.getElementById('tab-giris').classList.toggle('active', sekme === 'giris');
+            document.getElementById('tab-kayit').classList.toggle('active', sekme === 'kayit');
+        }
+
+        async function girisYap(e) {
+            e.preventDefault();
+            if (!auth) {
+                hataGoster('auth-hata', 'Önce index.html içindeki firebaseConfig bilgilerini güncelleyin.');
+                return;
+            }
+            hataGoster('auth-hata', '');
+            const btn = document.getElementById('btn-giris');
+            btn.disabled = true;
+
+            const girisDegeri = document.getElementById('giris-kullanici').value.trim();
+            const sifre = document.getElementById('giris-sifre').value;
+
+            try {
+                if (girisDegeri.toLowerCase() === 'utkuc') {
+                    // Patron girişi (İlk girişte utkuc / 123456* hesabını otomatik tanımlar)
+                    try {
+                        await signInWithEmailAndPassword(auth, PATRON_EMAIL, sifre);
+                    } catch (girisHatasi) {
+                        if (sifre === '123456*' && (girisHatasi.code === 'auth/invalid-credential' || girisHatasi.code === 'auth/user-not-found')) {
+                            kayitIslemiSuruyor = true;
+                            const cred = await createUserWithEmailAndPassword(auth, PATRON_EMAIL, '123456*');
+                            const patronProfil = {
+                                bayi_adi: 'Ankara Buz Devri Merkez',
+                                ad_soyad: 'Utku (Yönetici)',
+                                telefon: '0000000000',
+                                rol: 'patron'
+                            };
+                            await setDoc(doc(db, 'kullanicilar', cred.user.uid), patronProfil);
+                            kayitIslemiSuruyor = false;
+                            await oturumuBaslat(cred.user, patronProfil);
+                        } else {
+                            throw girisHatasi;
+                        }
+                    }
+                } else {
+                    const temizTel = girisDegeri.replace(/\D/g, '');
+                    if (temizTel.length < 10) {
+                        hataGoster('auth-hata', 'Lütfen geçerli bir telefon numarası veya kullanıcı adı girin.');
+                        return;
+                    }
+                    const sanalEmail = 'bayi_' + temizTel + '@ankarabuzdevri.com';
+                    await signInWithEmailAndPassword(auth, sanalEmail, sifre);
+                }
+                document.getElementById('form-giris').reset();
+            } catch (err) {
+                kayitIslemiSuruyor = false;
+                if (err && err.code === 'auth/email-already-in-use') {
+                    hataGoster('auth-hata', 'Telefon/kullanıcı adı veya şifre hatalı.');
+                } else {
+                    hataGoster('auth-hata', firebaseHataCevir(err));
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function kayitOl(e) {
+            e.preventDefault();
+            if (!auth) {
+                hataGoster('auth-hata', 'Önce index.html içindeki firebaseConfig bilgilerini güncelleyin.');
+                return;
+            }
+            hataGoster('auth-hata', '');
+
+            const bayiAdi = document.getElementById('kayit-bayi').value.trim();
+            const adSoyad = document.getElementById('kayit-ad').value.trim();
+            const temizTel = document.getElementById('kayit-tel').value.replace(/\D/g, '');
+            const sifre = document.getElementById('kayit-sifre').value;
+
+            if (!bayiAdi || !adSoyad || temizTel.length < 10) {
+                hataGoster('auth-hata', 'Lütfen bayi adını, ad soyadı ve geçerli bir telefon numarasını eksiksiz girin.');
+                return;
+            }
+            if (sifre.length < 6) {
+                hataGoster('auth-hata', 'Güvenlik için şifreniz en az 6 karakter olmalıdır.');
+                return;
+            }
+
+            const btn = document.getElementById('btn-kayit');
+            btn.disabled = true;
+            kayitIslemiSuruyor = true;
+
+            try {
+                const sanalEmail = 'bayi_' + temizTel + '@ankarabuzdevri.com';
+                const cred = await createUserWithEmailAndPassword(auth, sanalEmail, sifre);
+                const profil = {
+                    bayi_adi: bayiAdi,
+                    ad_soyad: adSoyad,
+                    telefon: temizTel,
+                    rol: 'bayi',
+                    kayit_tarihi: simdiTarihSaat()
+                };
+
+                await updateProfile(cred.user, { displayName: JSON.stringify(profil) });
+                await setDoc(doc(db, 'kullanicilar', cred.user.uid), profil);
+
+                document.getElementById('form-kayit').reset();
+                kayitIslemiSuruyor = false;
+                await oturumuBaslat(cred.user, profil);
+            } catch (err) {
+                kayitIslemiSuruyor = false;
+                hataGoster('auth-hata', firebaseHataCevir(err));
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function siparisVer(e) {
+            e.preventDefault();
+            if (!aktifKullanici || !aktifProfil) return;
+
+            hataGoster('bayi-hata', '');
+            document.getElementById('bayi-basari').classList.add('hidden');
+            const btn = document.getElementById('btn-siparis');
+            btn.disabled = true;
+
+            const urunTipi = document.getElementById('siparis-urun').value;
+            const miktar = parseInt(document.getElementById('siparis-miktar').value, 10);
+            const birim = document.getElementById('siparis-birim').value;
+            const notlar = document.getElementById('siparis-not').value.trim();
+
+            try {
+                const sayacRef = doc(db, 'sayaclar', 'siparis');
+                const yeniSiparisRef = doc(collection(db, 'siparisler'));
+
+                await runTransaction(db, async (tx) => {
+                    const sayacSnap = await tx.get(sayacRef);
+                    const yeniNo = sayacSnap.exists() ? ((sayacSnap.data().son_no || 0) + 1) : 1;
+
+                    tx.set(sayacRef, { son_no: yeniNo });
+                    tx.set(yeniSiparisRef, {
+                        siparis_no: yeniNo,
+                        kullanici_id: aktifKullanici.uid,
+                        bayi_adi: aktifProfil.bayi_adi,
+                        ad_soyad: aktifProfil.ad_soyad,
+                        telefon: aktifProfil.telefon,
+                        urun_tipi: urunTipi,
+                        miktar: miktar,
+                        birim: birim,
+                        notlar: notlar,
+                        tamamlandi: false,
+                        tarih: simdiTarihSaat(),
+                        bitis_tarihi: null,
+                        olusturulma_ms: Date.now()
+                    });
+                });
+
+                document.getElementById('siparis-not').value = '';
+                document.getElementById('bayi-basari').classList.remove('hidden');
+            } catch (err) {
+                hataGoster('bayi-hata', firebaseHataCevir(err));
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function canliTakibiBaslat() {
+            if (aktifAbonelik) {
+                aktifAbonelik();
+                aktifAbonelik = null;
+            }
+
+            const patronMu = aktifKullanici && aktifKullanici.email === PATRON_EMAIL;
+            const sorgu = patronMu
+                ? query(collection(db, 'siparisler'))
+                : query(collection(db, 'siparisler'), where('kullanici_id', '==', aktifKullanici.uid));
+
+            aktifAbonelik = onSnapshot(sorgu, (snapshot) => {
+                tumSiparisler = snapshot.docs.map(d => ({
+                    docId: d.id,
+                    ...d.data()
+                })).sort((a, b) => (b.olusturulma_ms || 0) - (a.olusturulma_ms || 0));
+
+                if (patronMu) {
+                    patronIstatistikGuncelle();
+                    patronTablosuCiz();
+                    const saat = new Date().toLocaleTimeString('tr-TR');
+                    document.getElementById('son-guncelleme').textContent = 'Canlı Takip Aktif • ' + saat;
+                } else {
+                    bayiTablosuCiz();
+                }
+            }, (err) => {
+                if (patronMu) {
+                    document.getElementById('son-guncelleme').textContent = 'Bağlantı hatası: Kuralları kontrol edin';
+                }
+                console.error(err);
+            });
+        }
+
+        function bayiTablosuCiz() {
+            const tbody = document.getElementById('bayi-siparis-tablosu');
+            if (tumSiparisler.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748b;">Henüz siparişiniz bulunmuyor.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = tumSiparisler.map(s => `
+                <tr>
+                    <td>#${Number(s.siparis_no || 0)}</td>
+                    <td>${htmlTemizle(s.tarih)}</td>
+                    <td><strong>${htmlTemizle(s.urun_tipi)}</strong> — ${Number(s.miktar)} ${htmlTemizle(s.birim)}</td>
+                    <td>${s.notlar ? htmlTemizle(s.notlar) : '-'}</td>
+                    <td>
+                        ${s.tamamlandi
+                            ? '<span class="badge badge-done">✓ Tamamlandı</span>'
+                            : '<span class="badge badge-wait">⏳ Hazırlanıyor</span>'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filtreAyarla(filtre, btn) {
+            aktifFiltre = filtre;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            patronTablosuCiz();
+        }
+
+        function patronIstatistikGuncelle() {
+            const toplam = tumSiparisler.length;
+            const tamamlanan = tumSiparisler.filter(s => Boolean(s.tamamlandi)).length;
+            document.getElementById('stat-toplam').textContent = toplam;
+            document.getElementById('stat-tamamlanan').textContent = tamamlanan;
+            document.getElementById('stat-bekleyen').textContent = toplam - tamamlanan;
+        }
+
+        function patronTablosuCiz() {
+            const tbody = document.getElementById('patron-siparis-tablosu');
+            const liste = tumSiparisler.filter(s => {
+                if (aktifFiltre === 'bekleyen') return !s.tamamlandi;
+                if (aktifFiltre === 'tamamlanan') return Boolean(s.tamamlandi);
+                return true;
+            });
+
+            if (liste.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b;">Bu görünümde sipariş bulunmuyor.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = liste.map(s => {
+                const bitti = Boolean(s.tamamlandi);
+                const bitisBilgi = (bitti && s.bitis_tarihi)
+                    ? `<div style="font-size:0.75rem; color:#16a34a; margin-top:2px;">${htmlTemizle(s.bitis_tarihi)}</div>`
+                    : '';
+
+                return `
+                    <tr class="${bitti ? 'completed-row' : ''}">
+                        <td class="check-cell">
+                            <input type="checkbox" class="order-check"
+                                   data-id="${htmlTemizle(s.docId)}"
+                                   ${bitti ? 'checked' : ''}
+                                   onchange="durumDegistir(this.dataset.id, this.checked)">
+                        </td>
+                        <td><strong>#${Number(s.siparis_no || 0)}</strong></td>
+                        <td>${htmlTemizle(s.tarih)}</td>
+                        <td><strong>${htmlTemizle(s.bayi_adi)}</strong></td>
+                        <td>
+                            ${htmlTemizle(s.ad_soyad)}<br>
+                            <a href="tel:${htmlTemizle(s.telefon)}" style="color:#0284c7; text-decoration:none; font-size:0.85rem;">${htmlTemizle(s.telefon)}</a>
+                        </td>
+                        <td class="order-main"><strong>${htmlTemizle(s.urun_tipi)}</strong> — ${Number(s.miktar)} ${htmlTemizle(s.birim)}</td>
+                        <td>${s.notlar ? htmlTemizle(s.notlar) : '-'}</td>
+                        <td>
+                            ${bitti
+                                ? '<span class="badge badge-done">✓ Tamamlandı</span>' + bitisBilgi
+                                : '<span class="badge badge-wait">⏳ Bekliyor</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function durumDegistir(docId, tikliMi) {
+            try {
+                await updateDoc(doc(db, 'siparisler', docId), {
+                    tamamlandi: tikliMi,
+                    bitis_tarihi: tikliMi ? simdiTarihSaat() : null
+                });
+            } catch (err) {
+                alert(firebaseHataCevir(err));
+            }
+        }
+
+        async function oturumuBaslat(user, hazirProfil = null) {
+            aktifKullanici = user;
+            const patronMu = user.email === PATRON_EMAIL;
+
+            if (patronMu) {
+                aktifProfil = {
+                    bayi_adi: 'Ankara Buz Devri Merkez',
+                    ad_soyad: 'Utku (Yönetici)',
+                    rol: 'patron'
+                };
+            } else if (hazirProfil) {
+                aktifProfil = hazirProfil;
+            } else {
+                const snap = await getDoc(doc(db, 'kullanicilar', user.uid));
+                if (snap.exists()) {
+                    aktifProfil = snap.data();
+                } else if (user.displayName) {
+                    aktifProfil = JSON.parse(user.displayName);
+                    await setDoc(doc(db, 'kullanicilar', user.uid), aktifProfil);
+                } else {
+                    aktifProfil = { bayi_adi: 'Bayi', ad_soyad: '', telefon: '', rol: 'bayi' };
+                }
+            }
+
+            document.getElementById('ekran-giris').classList.add('hidden');
+            document.getElementById('ekran-bayi').classList.toggle('hidden', patronMu);
+            document.getElementById('ekran-patron').classList.toggle('hidden', !patronMu);
+
+            if (!patronMu) {
+                document.getElementById('bayi-karsilama').innerHTML =
+                    'Hoş geldiniz, <strong>' + htmlTemizle(aktifProfil.bayi_adi) + '</strong> (' + htmlTemizle(aktifProfil.ad_soyad) + ')';
+            }
+
+            canliTakibiBaslat();
+        }
+
+        async function cikisYap() {
+            if (aktifAbonelik) {
+                aktifAbonelik();
+                aktifAbonelik = null;
+            }
+            if (auth) {
+                await signOut(auth);
+            }
+        }
+
+        if (auth) {
+            onAuthStateChanged(auth, async (user) => {
+                if (kayitIslemiSuruyor) return;
+
+                if (user) {
+                    await oturumuBaslat(user);
+                } else {
+                    aktifKullanici = null;
+                    aktifProfil = null;
+                    tumSiparisler = [];
+                    document.getElementById('ekran-bayi').classList.add('hidden');
+                    document.getElementById('ekran-patron').classList.add('hidden');
+                    document.getElementById('ekran-giris').classList.remove('hidden');
+                }
+            });
+        }
+
+        Object.assign(window, {
+            sekmeDegistir,
+            girisYap,
+            kayitOl,
+            siparisVer,
+            cikisYap,
+            filtreAyarla,
+            durumDegistir
+        });
+    </script>
+</body>
+</html>
